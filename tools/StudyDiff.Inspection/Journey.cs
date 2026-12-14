@@ -12,6 +12,7 @@ internal static class Journey
 
     static void Click(Window window, string name)
     {
+        window.UpdateLayout();
         var control = All<Button>(window)
             .First(b => Equals(b.Content, name) && b.IsEffectivelyVisible);
         control.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -39,6 +40,41 @@ internal static class Journey
 
     internal static async Task Check(string root, string work)
     {
+        var firstModel = new ShellModel();
+        var first = new MainWindow(firstModel, Path.Combine(work, "first-start.json"));
+        first.Show();
+        try
+        {
+            await Wait(() => firstModel.Heading == "Quick tour");
+            Click(first, "Create workspace");
+            await Wait(() => firstModel.Open);
+            Click(first, "Create course");
+            var dialog = await Modal(first);
+            All<TextBox>(dialog).First().Text = "Tour course";
+            Click(dialog, "Create");
+            await Wait(() =>
+                All<TextBlock>(first).Any(t => t.Text == "Selected course · Tour course")
+            );
+            Click(first, "Workspaces");
+            await Wait(() => firstModel.Heading == "Your workspaces");
+            Click(first, "Help");
+            Click(first, "Start quick tour");
+            await Wait(() => All<TextBox>(first).Any());
+            All<TextBox>(first).Single().Text = "Second semester";
+            Click(first, "Create workspace");
+            await Wait(() => firstModel.Workspace?.Info.Name == "Second semester");
+            Click(first, "Workspaces");
+            await Wait(() => firstModel.Heading == "Your workspaces");
+            Click(first, "My semester");
+            await Wait(() => firstModel.Workspace?.Info.Name == "My semester");
+            using var originalWorkspace = firstModel.Workspace!.Connect();
+            if (originalWorkspace.Courses.Single().Name != "Tour course")
+                throw new Exception("Course was not retained when switching workspaces.");
+        }
+        finally
+        {
+            first.Close();
+        }
         var w = new Workspace(Path.Combine(work, "journey"), true, "Journey");
         var pref = Path.Combine(work, "journey-settings.json");
         File.WriteAllText(pref, JsonSerializer.Serialize(new { Workspace = w.Root }));
@@ -47,7 +83,20 @@ internal static class Journey
         window.Show();
         try
         {
-            await Wait(() => model.Open);
+            await Wait(() => model.Heading == "Quick tour");
+            Click(window, "Next");
+            Click(window, "Back");
+            for (int i = 0; i < 3; i++)
+                Click(window, "Next");
+            Click(window, "Finish");
+            await Wait(() => model.Heading == "Overview");
+            using (var saved = JsonDocument.Parse(File.ReadAllText(pref)))
+                if (!saved.RootElement.GetProperty("TourSeen").GetBoolean())
+                    throw new Exception("Tour completion was not saved.");
+            Click(window, "Help");
+            Click(window, "Start quick tour");
+            Click(window, "Skip tour");
+            await Wait(() => model.Heading == "Overview");
             Click(window, "Create course");
             var course = await Modal(window);
             All<TextBox>(course).First().Text = "Verification course";

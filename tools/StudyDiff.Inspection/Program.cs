@@ -100,6 +100,8 @@ try
                         "Notes",
                         "Flashcards",
                         "Review queue",
+                        "Websites",
+                        "Help",
                         "Settings",
                         "Compare",
                     }
@@ -119,6 +121,26 @@ try
                     );
                     if (model.Status == "Action needs attention")
                         throw new Exception(screen + " failed");
+                    if (
+                        window.FindControl<Button>("ImportDocuments")!.IsVisible
+                        != (screen == "Documents")
+                    )
+                        throw new Exception($"Unexpected import button on {screen}");
+                    if (screen == "Websites")
+                    {
+                        var field = window
+                            .GetVisualDescendants()
+                            .OfType<TextBox>()
+                            .Single(t => t.Watermark == "https://…");
+                        field.Text =
+                            "https://thomasmore.instructure.com/courses/53183/files/13809773?module_item_id=3908026";
+                        await Wait(() =>
+                            window
+                                .GetVisualDescendants()
+                                .OfType<Button>()
+                                .Any(b => Equals(b.Content, "Sign in to Canvas"))
+                        );
+                    }
                     audit.Read(window, model.Heading);
                 }
                 window
