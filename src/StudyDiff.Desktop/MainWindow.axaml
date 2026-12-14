@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="StudyDiff.Desktop.MainWindow" Width="1280" Height="820" MinWidth="870" MinHeight="570" Title="StudyDiff" Icon="/Assets/icon.ico">
+  <Grid ColumnDefinitions="184,*" RowDefinitions="*,Auto">
+    <Border Grid.RowSpan="2" Background="{StaticResource Brand}" Padding="12,24,12,16">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="4,0,0,32" Orientation="Horizontal" Spacing="6">
+          <PathIcon Width="27" Height="30" Foreground="#191919" Data="M2,1 L17,1 L24,8 L24,28 L2,28 Z M5,4 L5,25 L21,25 L21,10 L15,10 L15,4 Z M8,13 L18,13 L18,15 L8,15 Z M8,18 L12,18 L12,20 L8,20 Z"/>
+          <TextBlock Text="studyDiff." FontFamily="{StaticResource HeadingFont}" FontWeight="Bold" FontSize="26" Foreground="#191919"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Margin="8,16,0,0" Text="LOCAL WORKSPACE" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="#353522"/>
+        <StackPanel x:Name="Navigation" Spacing="2"/>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
+      <Border BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Padding="24,10">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Search    Ctrl K" Click="PaletteClick"/>
+          <TextBlock Text="{Binding Location}" VerticalAlignment="Center" Classes="meta"/>
+        </DockPanel>
+      </Border>
+      <Grid Grid.Row="1" Margin="24,18,24,12" ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding Heading}" Classes="heading"/>
+        <Button Grid.Column="1" Content="Import files" Classes="primary" Click="ImportClick" IsVisible="{Binding Open}"/>
+      </Grid>
+      <ContentControl Grid.Row="2" Margin="24,0,24,16" x:Name="Page"/>
+    </Grid>
+    <Border Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Padding="20,6">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Click="CancelClick" Content="Cancel" IsVisible="{Binding Busy}"/>
+        <TextBlock Text="{Binding Status}" Classes="meta" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

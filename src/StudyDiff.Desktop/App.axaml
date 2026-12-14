@@ -1,0 +1,131 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="StudyDiff.Desktop.App" RequestedThemeVariant="Light">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="SelectedSurface" Color="#E9E0F7"/>
+          <SolidColorBrush x:Key="HoverSurface" Color="#E7E7E3"/>
+          <SolidColorBrush x:Key="PrimarySurface" Color="#191919"/>
+          <SolidColorBrush x:Key="PrimaryText" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="Added" Color="#196144"/>
+          <SolidColorBrush x:Key="Removed" Color="#A42C39"/>
+          <SolidColorBrush x:Key="Paper" Color="#F7F7F5"/>
+          <SolidColorBrush x:Key="Surface" Color="White"/>
+          <SolidColorBrush x:Key="Ink" Color="#191919"/>
+          <SolidColorBrush x:Key="Muted" Color="#484844"/>
+          <SolidColorBrush x:Key="Rule" Color="#D4D4D0"/>
+          <SolidColorBrush x:Key="Revision" Color="#7145C6"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="SelectedSurface" Color="#40325C"/>
+          <SolidColorBrush x:Key="HoverSurface" Color="#383836"/>
+          <SolidColorBrush x:Key="PrimarySurface" Color="#F6E547"/>
+          <SolidColorBrush x:Key="PrimaryText" Color="#191919"/>
+          <SolidColorBrush x:Key="Added" Color="#9BDFBB"/>
+          <SolidColorBrush x:Key="Removed" Color="#F3B1B6"/>
+          <SolidColorBrush x:Key="Paper" Color="#171717"/>
+          <SolidColorBrush x:Key="Surface" Color="#222221"/>
+          <SolidColorBrush x:Key="Ink" Color="#F7F7F5"/>
+          <SolidColorBrush x:Key="Muted" Color="#D3D3CE"/>
+          <SolidColorBrush x:Key="Rule" Color="#41413E"/>
+          <SolidColorBrush x:Key="Revision" Color="#AB8BFA"/>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
+      <SolidColorBrush x:Key="Brand" Color="#F6E547"/>
+      <FontFamily x:Key="BodyFont">avares://StudyDiff/Assets/Fonts#IBM Plex Sans, Segoe UI</FontFamily>
+      <FontFamily x:Key="HeadingFont">avares://StudyDiff/Assets/Fonts#Space Grotesk, Segoe UI</FontFamily>
+      <FontFamily x:Key="MonoFont">avares://StudyDiff/Assets/Fonts#IBM Plex Mono, Consolas</FontFamily>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#7145C6"/>
+        <ColorPaletteResources x:Key="Dark" Accent="#AB8BFA"/>
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <Style Selector="Border.panel">
+      <Setter Property="Background" Value="{DynamicResource Surface}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Rule}"/>
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="Window">
+      <Setter Property="FontFamily" Value="{StaticResource BodyFont}"/><Setter Property="FontSize" Value="15"/>
+      <Setter Property="Background" Value="{DynamicResource Paper}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="Background" Value="{DynamicResource HoverSurface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="#80807A"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="3"/>
+      <Setter Property="Padding" Value="12,7"/>
+      <Setter Property="Margin" Value="0,0,4,4"/>
+    </Style>
+    <Style Selector="Button.primary"><Setter Property="Background" Value="{DynamicResource PrimarySurface}"/><Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/></Style>
+    <Style Selector="Button.nav">
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="#191919"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Padding" Value="12,9"/>
+    </Style>
+    <Style Selector="Button.nav.active"><Setter Property="Background" Value="#191919"/><Setter Property="Foreground" Value="White"/></Style>
+    <Style Selector="TextBlock.added">
+      <Setter Property="Foreground" Value="{DynamicResource Added}"/>
+    </Style>
+    <Style Selector="TextBlock.removed">
+      <Setter Property="Foreground" Value="{DynamicResource Removed}"/>
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="28"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontFamily" Value="{StaticResource HeadingFont}"/>
+    </Style>
+    <Style Selector="TextBlock.meta">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="19"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="TextBox /template/ TextBlock#PART_Watermark, TextBox:focus /template/ TextBlock#PART_Watermark, TextBox:pointerover /template/ TextBlock#PART_Watermark">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="SelectionBrush" Value="{DynamicResource SelectedSurface}"/>
+      <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Ink}"/>
+    </Style>
+    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverSurface}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SelectedSurface}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Revision}"/>
+      <Setter Property="BorderThickness" Value="3,0,0,0"/>
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.nav:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#E2D43D"/>
+      <Setter Property="Foreground" Value="#191919"/>
+    </Style>
+    <Style Selector="Button.nav.active:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.nav.active:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#353525"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverSurface}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+    </Style>
+  </Application.Styles>
+</Application>
+
+
+
