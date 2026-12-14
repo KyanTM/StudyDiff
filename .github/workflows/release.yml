@@ -1,0 +1,31 @@
+name: Package Windows
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test StudyDiff.slnx -c Release
+      - run: dotnet tool install --global wix --version 4.0.6
+      - shell: pwsh
+        env:
+          DOTNET_ROLL_FORWARD: Major
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "1.0.0" }
+          ./tools/package.ps1 -Version $version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StudyDiff-Windows
+          path: |
+            artifacts/*.zip
+            artifacts/*.msi
+            artifacts/SHA256SUMS.txt
+

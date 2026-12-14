@@ -1,0 +1,23 @@
+name: Build and verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore StudyDiff.slnx
+      - run: dotnet build StudyDiff.slnx -c Release --no-restore
+      - run: dotnet test StudyDiff.slnx -c Release --no-build --logger trx --results-directory TestResults
+      - run: dotnet run --project tools/StudyDiff.Inspection -c Release -- .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification
+          path: |
+            TestResults
+            website/portfolio-demo/comparison*.png
