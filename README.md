@@ -8,7 +8,7 @@ When a lecturer replaces a presentation, your summary may still describe the pre
 
 ## Run on Windows
 
-Install **StudyDiff-1.0.0-x64.msi** for your Windows account, or extract **StudyDiff-1.0.0-win-x64.zip** and run **StudyDiff.exe**. Both distributions include .NET. Locally built packages and SHA-256 checksums are in `artifacts/`. The installer is unsigned.
+Install **StudyDiff-1.0.0-x64.msi** for your Windows account, or extract **StudyDiff-1.0.0-win-x64.zip** and run **StudyDiff.exe**. Both distributions include .NET. The MSI is available from the [StudyDiff website](https://studydiff.netlify.app/). Local builds and SHA-256 checksums are written to `artifacts/`. The installer is unsigned.
 
 Choose **Open sample workspace** to explore the fictional Software Architecture course. Open **Compare**, select **Branch strategy**, then open the linked note. **Save update** changes your note and records the resolution. **Still correct** records your decision while preserving your wording.
 
@@ -50,7 +50,7 @@ Run the Avalonia inspection from the root to exercise the editor and review cont
 dotnet run --project tools/StudyDiff.Inspection -c Release -- .
 ```
 
-Open `website/portfolio-demo/index.html` directly for the offline browser demonstration. It uses data exported by the desktop comparison engine. When hosted on a GitHub project Pages domain, the site derives the repository link from that domain and project path.
+Open `website/portfolio-demo/index.html` directly for the offline browser demonstration. It uses data exported by the desktop comparison engine. The public portfolio and Windows download are available at [studydiff.netlify.app](https://studydiff.netlify.app/). StudyDiff was developed with Codex assistance.
 
 ## Distribution and verification
 
