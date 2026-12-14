@@ -67,13 +67,14 @@ internal sealed class WindowsMonitor : IDisposable
         Available = Shell_NotifyIcon(0, ref data);
     }
 
-    public void Notify(int changes, string host)
+    public void Notify(int changes, string host) => Message($"{changes} course {(changes == 1 ? "change" : "changes")} detected on {host}.");
+    public void Message(string message)
     {
         if (!Available)
             Register();
         data.Flags = 16;
         data.Title = "StudyDiff";
-        data.Info = $"{changes} course {(changes == 1 ? "change" : "changes")} detected on {host}.";
+        data.Info = message;
         if (data.Info.Length > 250)
             data.Info = data.Info[..250];
         data.InfoFlags = 1;

@@ -58,7 +58,9 @@ public partial class MainWindow
             Content = "Start at Windows sign-in and keep checking when the window closes",
             IsChecked = backgroundEnabled,
         };
-        toggle.IsEnabled = monitor != null;
+        if (monitor == null)
+            return Panel(Stack(Label("Background monitoring", "section"),
+                Label("Start StudyDiff on Windows to set up background checks and notifications.")));
         toggle.IsCheckedChanged += async (_, _) =>
         {
             if (toggle.IsChecked == backgroundEnabled)

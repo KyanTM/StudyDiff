@@ -12,19 +12,28 @@ public partial class MainWindow
 {
     readonly DispatcherTimer websiteTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     string? selectedWebsite;
+    bool addingLink;
 
     void Websites()
     {
         var list = CourseWeb.List(W);
         if (!list.Contains(selectedWebsite ?? ""))
             selectedWebsite = list.FirstOrDefault();
-        var body = Stack(
-            Label("Follow a course website", "section"),
-            Label(
-                "Online courses are checked hourly while this workspace is open. The first check saves the starting point."
-            ),
-            Button("Add website", AddWebsite, true)
-        );
+        var body = Stack();
+        if (list.Count == 0 || addingLink)
+        {
+            body.Children.Add(Panel(LinkForm()));
+            if (list.Count > 0)
+                body.Children.Add(Button("Back to tracked links", () => Go("Websites")));
+            Page.Content = Scroll(body);
+            return;
+        }
+        body.Children.Add(Bar(Button("Track another link", () =>
+                {
+                    addingLink = true;
+                    Websites();
+                    return Task.CompletedTask;
+                })));
         if (selectedWebsite != null)
         {
             var picker = new ComboBox { ItemsSource = list, SelectedItem = selectedWebsite };
@@ -37,24 +46,49 @@ public partial class MainWindow
                     Websites();
                 }
             };
+            body.Children.Add(Label("Tracked link", "section"));
             body.Children.Add(picker);
             var source = CourseWeb.Read(W, selectedWebsite)!;
+            var canvas = !source.Manual && CanvasFile.Canonical(source.Url) != null;
+            if (canvas)
+            {
+                body.Children.Add(Label(source.Snapshot.Pages[source.Url].Title, "section"));
+                body.Children.Add(Button("Sign in to Canvas again", async () =>
+                    {
+                        await ScanCanvas(source.Url, interactive: true);
+                        Websites();
+                    }));
+                if (canvasFailures.Contains(source.Url))
+                    body.Children.Add(
+                        Label(
+                            "Check failed. Sign in again or verify file access. Previous results retained."
+                        )
+                    );
+            }
             body.Children.Add(
                 Label(
-                    source.Manual
-                        ? "Saved HTML · choose a new copy for each check."
-                        : $"Online · {source.Snapshot.Pages.Count} linked course pages tracked."
+                    canvas
+                        ? $"Canvas PowerPoint · Last successful check {source.Snapshot.History[0].At.ToLocalTime():g} · Hourly checks"
+                    : source.Manual ? "Saved HTML · choose a new copy for each check."
+                    : $"Online · {source.Snapshot.Pages.Count} linked course pages tracked."
                 )
             );
-            body.Children.Add(Bar(Button("Check for changes", async () =>
-                    {
-                        await ScanWebsite(source.Url, source.Manual);
-                        Websites();
-                    }), Button("Remove website", async () =>
+            body.Children.Add(
+                Bar(
+                    Button(
+                        source.Manual ? "Compare a newer HTML copy" : "Check now",
+                        async () =>
+                        {
+                            await ScanWebsite(source.Url, source.Manual);
+                            Websites();
+                        },
+                        true
+                    ),
+                    Button("Stop tracking", async () =>
                     {
                         if (
                             await Dialog(
-                                "Remove website and its history?",
+                                "Stop tracking and delete the history for this link?",
                                 Label(source.Url),
                                 ["Cancel", "Remove"]
                             ) == "Remove"
@@ -63,7 +97,10 @@ public partial class MainWindow
                             CourseWeb.Remove(W, source.Url);
                             Websites();
                         }
-                    })));
+                    })
+                )
+            );
+            body.Children.Add(Label("Check history", "section"));
             foreach (var check in source.Snapshot.History)
             {
                 var count = check.Changes.Count;
@@ -71,65 +108,111 @@ public partial class MainWindow
                 var status =
                     baseline ? "Starting point saved"
                     : count == 0 ? "No changes"
+                    : count == 1 ? "1 change"
                     : $"{count} changes";
-                var details = new Expander { Header = $"{check.At.ToLocalTime():g} · {status}" };
-                if (count > 0)
+                if (count == 0)
                 {
-                    details.Expanded += (_, _) =>
-                    {
-                        if (details.Content != null)
-                            return;
-                        var rows = Stack();
-                        foreach (var change in check.Changes)
-                        {
-                            rows.Children.Add(Button(change.Kind + " · " + change.Url, async () =>
-                                {
-                                    await Dialog(
-                                        change.Kind,
-                                        Stack(
-                                            Label(change.Url),
-                                            Label("Previous", "section"),
-                                            Label(change.OldText),
-                                            Label("Current", "section"),
-                                            Label(change.NewText)
-                                        ),
-                                        ["Close"]
-                                    );
-                                }));
-                        }
-                        details.Content = rows;
-                    };
+                    body.Children.Add(Label($"{check.At.ToLocalTime():g} · {status}"));
+                    continue;
                 }
+                var details = new Expander { Header = $"{check.At.ToLocalTime():g} · {status}" };
+                details.Expanded += (_, _) =>
+                {
+                    if (details.Content != null)
+                        return;
+                    var rows = Stack();
+                    foreach (var change in check.Changes)
+                    {
+                        rows.Children.Add(Button(change.Kind + " · " + change.Url, async () =>
+                            {
+                                await Dialog(
+                                    change.Kind,
+                                    Stack(
+                                        Label(change.Url),
+                                        Label("Previous", "section"),
+                                        Label(change.OldText),
+                                        Label("Current", "section"),
+                                        Label(change.NewText)
+                                    ),
+                                    ["Close"]
+                                );
+                            }));
+                    }
+                    details.Content = rows;
+                };
                 body.Children.Add(details);
             }
         }
         Page.Content = Scroll(body);
     }
 
-    async Task AddWebsite()
+    Control LinkForm()
     {
         var field = Input();
-        var choice = await Dialog(
-            "Add course website",
-            Stack(
-                Label("HTTPS address of the course folder"),
-                field,
-                Label("For a course behind a login, choose a saved HTML copy of the page.")
-            ),
-            ["Cancel", "Use saved HTML", "Monitor online"]
+        field.Watermark = "https://…";
+        Avalonia.Automation.AutomationProperties.SetName(
+            field,
+            "Course website or Canvas PowerPoint link"
         );
-        if (choice is not ("Use saved HTML" or "Monitor online"))
-            return;
-        var url = CourseWeb.Address(Required(field)).AbsoluteUri;
-        if (CourseWeb.List(W).Contains(url))
-            throw new InvalidDataException("This website is already tracked.");
-        if (await ScanWebsite(url, choice == "Use saved HTML"))
-            selectedWebsite = url;
-        Websites();
+        var hint = Label("");
+        var error = Label("");
+        var submit = Button("Start tracking", () => AddLink(false), true);
+        var manual = Button("Compare saved HTML copies", () => AddLink(true));
+        void Refresh()
+        {
+            var address = field.Text?.Trim() ?? "";
+            var canvas = CanvasFile.Canonical(address) != null;
+            submit.Content = canvas ? "Sign in to Canvas" : "Start tracking";
+            submit.IsEnabled = address.Length > 0;
+            manual.IsVisible = !canvas && address.Length > 0;
+            hint.Text = canvas
+                ? "Sign in if asked. StudyDiff opens your file in Canvas. If the download does not start, choose Download on the file page."
+                : "The first check saves the current version. While StudyDiff is running, it checks hourly for new pages and changed text.";
+            error.IsVisible = false;
+        }
+        async Task AddLink(bool manualCheck)
+        {
+            try
+            {
+                var address = Required(field);
+                var canvas = CanvasFile.Canonical(address);
+                var url = canvas ?? CourseWeb.Address(address).AbsoluteUri;
+                if (!CourseWeb.List(W).Contains(url))
+                {
+                    if (canvas != null)
+                        await ScanCanvas(url, interactive: true, address: address);
+                    else if (!await ScanWebsite(url, manualCheck))
+                        return;
+                    if (canvas != null)
+                        vm.Status =
+                            "Tracking started. StudyDiff will check this PowerPoint every hour while running.";
+                }
+                addingLink = false;
+                selectedWebsite = url;
+                Websites();
+            }
+            catch (InvalidDataException ex)
+            {
+                error.Text = ex.Message;
+                error.IsVisible = true;
+            }
+        }
+        field.TextChanged += (_, _) => Refresh();
+        Refresh();
+        return Stack(
+            Label("Track a link", "section"),
+            Label("Paste a course website or a Thomas More Canvas PowerPoint link."),
+            field,
+            hint,
+            error,
+            Bar(submit, manual)
+        );
     }
 
     async Task<bool> ScanWebsite(string url, bool manual)
     {
+        if (!manual && CanvasFile.Canonical(url) == url)
+            return await ScanCanvas(url);
         string? path = null;
         if (manual)
         {
@@ -198,7 +281,7 @@ public partial class MainWindow
 
     async Task CheckDueWebsites()
     {
-        if (job != null || !vm.Open)
+        if (job != null || !vm.Open || !IsEnabled)
             return;
         var workspace = W;
         foreach (var url in CourseWeb.DueOnline(workspace, DateTime.UtcNow.AddHours(-1)))
@@ -213,11 +296,19 @@ public partial class MainWindow
             }
             catch (InvalidDataException)
             {
+                if (CanvasFile.Canonical(url) != null && canvasFailures.Add(url))
+                {
+                    monitor?.Message(
+                        "Canvas check failed. Open Websites to check your sign-in and file access."
+                    );
+                    if (screen == "Websites" && !addingLink)
+                        Websites();
+                }
                 retryAfter[url] = DateTime.UtcNow.AddMinutes(15);
                 vm.Status = "Website check failed. Previous results were retained.";
                 continue;
             }
-            if (screen == "Websites")
+            if (screen == "Websites" && !addingLink)
                 Websites();
         }
     }

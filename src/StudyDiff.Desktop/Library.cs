@@ -92,25 +92,42 @@ public partial class MainWindow
             .Take(8)
             .ToList()
             .Select(x => new Row(x.Title, x.Kind, () => EditItem(x.Kind, x.Id)));
-        var pending = Panel(
-            Stack(
-                Label(
-                    count == 0 ? "Your review queue is clear" : $"{count} outstanding reviews",
-                    "section"
-                ),
-                Label(
-                    count == 0
-                        ? "Import a revised document to compare its sources."
-                        : "Inspect changed source passages and their linked study material."
-                ),
-                Bar(Button("Open review queue", () => Go("Review queue"), true))
-            )
-        );
-        Page.Content = Layout(
-            Stack(
-                pending,
-                Bar(Button("Create course", NewCourse), Button("Import folder", () => Import(true)))
+        var links = CourseWeb.List(W).Count;
+        var start = Stack(
+            Label("What would you like to do?", "section"),
+            Label("Follow an online course or Canvas PowerPoint to get notified when it changes."),
+            Bar(
+                Button(
+                    links == 0 ? "Track a link" : $"View tracked links ({links})",
+                    () => Go("Websites"),
+                    true
+                )
             ),
+            Label(
+                course == 0
+                    ? "Have files on your computer? Create a course first, then import your slides, Word documents or PDFs."
+                    : "Compare files on your computer. Import a PowerPoint, Word document or PDF, then add a revised copy."
+            ),
+            course == 0
+                ? Bar(Button("Create course", NewCourse, true))
+                : Bar(
+                    Button("Import files", () => Import(false)),
+                    Button("Import folder", () => Import(true)),
+                    Button("Create course", NewCourse)
+                )
+        );
+        if (count > 0)
+            start.Children.Insert(
+                0,
+                Bar(Button($"Review changed sources ({count})", () => Go("Review queue"), true))
+            );
+        if (latest.Count == 0 && !notes.Any())
+        {
+            Page.Content = Scroll(Panel(start));
+            return;
+        }
+        Page.Content = Layout(
+            Panel(start),
             Split(
                 Layout(
                     Label("Recent imports", "section"),
@@ -139,6 +156,7 @@ public partial class MainWindow
             await Dialog(
                 "Create course",
                 Stack(
+                    Label("Give your course a name. The other details are optional."),
                     Label("Course name"),
                     name,
                     Label("Course code"),
@@ -178,7 +196,10 @@ public partial class MainWindow
         db.SaveChanges();
         tx.Commit();
         course = c.Id;
-        await Go("Courses");
+        if (screen == "Quick tour")
+            ShowTour(2);
+        else
+            await Go("Courses");
     }
 
     void Courses()
@@ -201,6 +222,7 @@ public partial class MainWindow
                     Label(selected.Name, "section"),
                     Label(selected.Description),
                     Bar(
+                        Button("Import files", () => Import(false)),
                         Button("Course notes", () => Go("Notes")),
                         Button("Course flashcards", () => Go("Flashcards"))
                     )
@@ -362,7 +384,14 @@ public partial class MainWindow
         Page.Content = Layout(
             header,
             rows.Count == 0
-                ? Panel(Label("Your library is empty. Import a presentation, document or PDF."))
+                ? Panel(
+                    Stack(
+                        Label(
+                            "Choose Import files for a PowerPoint, Word document or PDF. If you have no courses yet, StudyDiff will ask you to create one first."
+                        ),
+                        Bar(Button("Track a website or Canvas link", () => Go("Websites")))
+                    )
+                )
                 : list
         );
     }

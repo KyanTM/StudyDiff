@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     static readonly string[] Sections =
     [
         "Overview",
+        "Workspaces",
         "Courses",
         "Documents",
         "Compare",
@@ -38,6 +39,7 @@ public partial class MainWindow : Window
         "Review queue",
         "Websites",
         "Settings",
+        "Help",
     ];
     readonly string PrefPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -49,11 +51,13 @@ public partial class MainWindow : Window
     sealed class Preferences
     {
         public string? Workspace { get; set; }
+        public List<string> RecentWorkspaces { get; set; } = [];
         public bool Dark { get; set; }
         public int BackupDays { get; set; }
         public bool SuggestVersions { get; set; } = true;
         public int ComparisonMode { get; set; }
         public bool ShowUnchanged { get; set; }
+        public bool TourSeen { get; set; }
     }
 
     public MainWindow()
@@ -74,6 +78,9 @@ public partial class MainWindow : Window
                 {
                     string geometry = text switch
                     {
+                        "Workspaces" => "M2 5V3H9L11 5H19V17H2Z M2 8H19",
+                        "Help" =>
+                            "M10 1 A9 9 0 1 0 10 19 A9 9 0 1 0 10 1 M7 7 Q7 4 10 4 Q14 4 13 8 Q13 9 10 11 L10 12 M10 14 L10 16",
                         "Overview" => "M2 2h7v7H2z M12 2h7v7h-7z M2 12h7v7H2z M12 12h7v7h-7z",
                         "Courses" => "M2 4q5 -2 8 1q4 -3 9 -1v13q-4 -1 -9 1q-4 -2 -8 -1z M10 5v13",
                         "Documents" => "M4 2h9l5 5v12H4z M13 2v6h5 M7 12h8 M7 15h6",
@@ -129,6 +136,8 @@ public partial class MainWindow : Window
                 else
                     await Go("Workspace");
                 SetupMonitor();
+                if (!prefs.TourSeen && !Program.BackgroundLaunch)
+                    await Go("Quick tour");
             });
         Closed += (_, _) =>
         {
@@ -208,14 +217,30 @@ public partial class MainWindow : Window
 
     async Task Use(Workspace w)
     {
+        selectedWebsite = null;
+        canvasFailures.Clear();
         retryAfter.Clear();
         vm.Use(w);
+        prefs.RecentWorkspaces = new[] { w.Root, prefs.Workspace }
+            .OfType<string>()
+            .Concat(prefs.RecentWorkspaces)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(8)
+            .ToList();
         prefs.Workspace = w.Root;
         SavePrefs();
         course = document = version = unit = 0;
         using var db = w.Connect();
         course = db.Courses.OrderBy(c => c.Id).Select(c => c.Id).FirstOrDefault();
-        await Go("Overview");
+        if (screen == "Quick tour")
+        {
+            vm.Location = w.Info.Name;
+            foreach (var button in Navigation.Children.OfType<Button>())
+                button.IsEnabled = true;
+            ShowTour(1);
+        }
+        else
+            await Go("Overview");
         StartWatch();
         websiteTimer.Stop();
         websiteTimer.Start();
@@ -245,20 +270,39 @@ public partial class MainWindow : Window
     {
         if (job != null)
             return;
-        if (!vm.Open)
+        if (name == "Workspaces" || !vm.Open && name is not ("Help" or "Quick tour"))
             name = "Workspace";
+        if (screen == "Quick tour" && name != screen && !prefs.TourSeen)
+        {
+            prefs.TourSeen = true;
+            SavePrefs();
+        }
         screen = name;
+        addingLink = false;
+        ImportDocuments.IsVisible = name == "Documents";
         step = null;
         confirm = null;
         vm.Heading = name;
         vm.Location = vm.Open ? W.Info.Name : "StudyDiff";
+        var active = name switch
+        {
+            "Quick tour" => "Help",
+            "Workspace" => "Workspaces",
+            _ => name,
+        };
         foreach (var b in Navigation.Children.OfType<Button>())
         {
-            b.IsEnabled = vm.Open;
-            b.Classes.Set("active", Equals(b.Content, name));
+            b.IsEnabled = vm.Open || b.Content is "Help" or "Workspaces";
+            b.Classes.Set("active", Equals(b.Content, active));
         }
         switch (name)
         {
+            case "Quick tour":
+                ShowTour(0);
+                break;
+            case "Help":
+                ShowHelp();
+                break;
             case "Workspace":
                 Welcome();
                 break;
@@ -453,13 +497,30 @@ public partial class MainWindow : Window
     void Welcome()
     {
         vm.Heading = "Your workspaces";
+        var recent = Stack();
+        foreach (var path in prefs.RecentWorkspaces)
+        {
+            if (vm.Open && string.Equals(W.Root, path, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!File.Exists(Path.Combine(path, "workspace.json")))
+                continue;
+            if (recent.Children.Count == 0)
+                recent.Children.Add(Label("Recently opened", "section"));
+            recent.Children.Add(Button(Path.GetFileName(path), () => Use(new Workspace(path))));
+            recent.Children.Add(Label(path, "meta"));
+        }
         Page.Content = Scroll(
             Stack(
                 Panel(
                     Stack(
-                        Label("Keep up with what changed.", "heading"),
                         Label(
-                            "Choose where to keep your course documents, notes and revision history."
+                            vm.Open ? $"Current workspace · {W.Info.Name}" : "Choose a workspace",
+                            "section"
+                        ),
+                        Label(
+                            vm.Open
+                                ? W.Root
+                                : "Keep courses, notes and revision history together in a folder on your computer."
                         ),
                         Bar(
                             Button("Create workspace", Create, true),
@@ -468,9 +529,10 @@ public partial class MainWindow : Window
                         )
                     )
                 ),
+                recent,
                 Panel(
                     Stack(
-                        Label("Revision studio", "section"),
+                        Label("Try StudyDiff with sample files", "section"),
                         Label(
                             "Explore two editions of a delivery pipelines lecture and review the notes linked to its slides."
                         ),

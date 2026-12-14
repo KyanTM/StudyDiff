@@ -7,7 +7,7 @@
           <TextBlock Text="studyDiff." FontFamily="{StaticResource HeadingFont}" FontWeight="Bold" FontSize="26" Foreground="#191919"/>
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Margin="8,16,0,0" Text="LOCAL WORKSPACE" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="#353522"/>
-        <StackPanel x:Name="Navigation" Spacing="2"/>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="Navigation" Spacing="2"/></ScrollViewer>
       </DockPanel>
     </Border>
     <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
@@ -19,7 +19,7 @@
       </Border>
       <Grid Grid.Row="1" Margin="24,18,24,12" ColumnDefinitions="*,Auto">
         <TextBlock Text="{Binding Heading}" Classes="heading"/>
-        <Button Grid.Column="1" Content="Import files" Classes="primary" Click="ImportClick" IsVisible="{Binding Open}"/>
+        <Button x:Name="ImportDocuments" Grid.Column="1" Content="Import files" Classes="primary" Click="ImportClick" IsVisible="False"/>
       </Grid>
       <ContentControl Grid.Row="2" Margin="24,0,24,16" x:Name="Page"/>
     </Grid>
