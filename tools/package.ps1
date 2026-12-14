@@ -1,4 +1,4 @@
-param([string]$Dotnet = "dotnet", [string]$Wix = "wix", [string]$Version = "1.0.0", [switch]$NoRestore)
+param([string]$Dotnet = "dotnet", [string]$Wix = "wix", [string]$Version = "1.2.0", [switch]$NoRestore)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 $out = Join-Path $root "artifacts"
