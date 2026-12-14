@@ -30,7 +30,9 @@ public static class WebsiteComparison
                     changes.Add(
                         new(
                             url,
-                            "Text changed",
+                            !manual && CanvasFile.Canonical(url) != null
+                                ? "PowerPoint changed"
+                                : "Text changed",
                             before.Title + "\n" + before.Text,
                             p.Title + "\n" + p.Text
                         )
