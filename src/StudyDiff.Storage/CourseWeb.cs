@@ -7,7 +7,7 @@ using StudyDiff.Core;
 
 namespace StudyDiff.Storage;
 
-public record WebSource(string Url, bool Manual, WebSnapshot Snapshot);
+public record WebSource(string Url, bool Manual, WebSnapshot Snapshot, string? CanvasPage = null);
 
 public static class CourseWeb
 {
