@@ -1,0 +1,131 @@
+using System.Text.Json;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
+using StudyDiff.Desktop;
+using StudyDiff.Storage;
+
+internal static class Journey
+{
+    static IEnumerable<T> All<T>(Window window)
+        where T : Control => window.GetVisualDescendants().OfType<T>();
+
+    static void Click(Window window, string name)
+    {
+        var control = All<Button>(window)
+            .First(b => Equals(b.Content, name) && b.IsEffectivelyVisible);
+        control.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
+
+    static async Task Wait(Func<bool> ready)
+    {
+        for (int i = 0; i < 200; i++)
+        {
+            if (ready())
+            {
+                await Task.Delay(50);
+                return;
+            }
+            await Task.Delay(25);
+        }
+        throw new TimeoutException("Timed out while exercising a desktop control.");
+    }
+
+    static async Task<Window> Modal(Window owner)
+    {
+        await Wait(() => owner.OwnedWindows.Count > 0);
+        return owner.OwnedWindows.Last();
+    }
+
+    internal static async Task Check(string root, string work)
+    {
+        var w = new Workspace(Path.Combine(work, "journey"), true, "Journey");
+        var pref = Path.Combine(work, "journey-settings.json");
+        File.WriteAllText(pref, JsonSerializer.Serialize(new { Workspace = w.Root }));
+        var model = new ShellModel();
+        var window = new MainWindow(model, pref);
+        window.Show();
+        try
+        {
+            await Wait(() => model.Open);
+            Click(window, "Create course");
+            var course = await Modal(window);
+            All<TextBox>(course).First().Text = "Verification course";
+            Click(course, "Create");
+            await Wait(() => model.Heading == "Courses");
+            using var db = w.Connect();
+            int courseId = db.Courses.Single().Id;
+            var files = Path.Combine(root, "samples", "DemoWorkspace");
+            using var original = w.Prepare(
+                Path.Combine(files, "Delivery pipelines v1.pptx"),
+                default
+            );
+            var v = w.Import(original, courseId, null, default);
+            Click(window, "Documents");
+            await Wait(() => model.Heading == "Documents");
+            All<ListBox>(window).Single().SelectedIndex = 0;
+            Click(window, "Open selected");
+            await Wait(() =>
+                !model.Busy && All<Button>(window).Any(b => Equals(b.Content, "Create note"))
+            );
+            var units = All<ListBox>(window).OrderByDescending(l => l.ItemCount).First();
+            units.SelectedIndex = 1;
+            await Task.Delay(80);
+            foreach (string kind in new[] { "note", "flashcard" })
+            {
+                All<ListBox>(window).First(l => l != units).SelectedIndex = 1;
+                Click(window, "Create " + kind);
+                var editor = await Modal(window);
+                var fields = All<TextBox>(editor).ToArray();
+                fields[0].Text = "Linked " + kind;
+                fields[1].Text = "Review the Test branch.";
+                Click(editor, "Save");
+                await Wait(() => window.OwnedWindows.Count == 0);
+            }
+            using var updated = w.Prepare(
+                Path.Combine(files, "Delivery pipelines v2.pptx"),
+                default
+            );
+            w.Import(updated, courseId, v.Document, default);
+            Click(window, "Compare");
+            await Wait(() => model.Heading == "Compare revisions" && !model.Busy);
+            for (int i = 0; i < 2; i++)
+            {
+                var linked = All<Button>(window)
+                    .First(b =>
+                        b.Content is string s && s.StartsWith("Linked ") && s.EndsWith("Open")
+                    );
+                linked.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var review = await Modal(window);
+                if (i == 0)
+                {
+                    All<TextBox>(review).Last().Text = "Check the release branch.";
+                    Click(review, "Save update");
+                }
+                else
+                    Click(review, "Still correct");
+                await Wait(() => window.OwnedWindows.Count == 0 && !model.Busy);
+            }
+            window.Close();
+            var reopened = new Workspace(w.Root);
+            var backup = Path.Combine(work, "journey.zip");
+            Backup.Create(reopened, backup);
+            var restored = Backup.Restore(backup, Path.Combine(work, "journey-restored"));
+            using var check = restored.Connect();
+            if (
+                check.Reviews.Count(r => r.AnchorId != null && r.Resolved != null) != 2
+                || check.Items.Count() != 2
+                || check.Editions.Count() != 2
+            )
+                throw new InvalidDataException("Review workflow did not survive restore.");
+            Console.WriteLine(
+                "Desktop journey verified course creation, source selection, note and card editing, two review resolutions and restored persistence."
+            );
+        }
+        finally
+        {
+            if (window.IsVisible)
+                window.Close();
+        }
+    }
+}
