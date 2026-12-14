@@ -8,7 +8,7 @@ When a lecturer replaces a presentation, your summary may still describe the pre
 
 ## Run on Windows
 
-Install **StudyDiff-1.0.0-x64.msi** for your Windows account, or extract **StudyDiff-1.0.0-win-x64.zip** and run **StudyDiff.exe**. Both distributions include .NET. The MSI is available from the [StudyDiff website](https://studydiff.netlify.app/). Local builds and SHA-256 checksums are written to `artifacts/`. The installer is unsigned.
+Install **StudyDiff-1.2.0-x64.msi** for your Windows account, or extract **StudyDiff-1.2.0-win-x64.zip** and run **StudyDiff.exe**. Both distributions include .NET. The MSI is available from the [StudyDiff website](https://studydiff.netlify.app/). Local builds and SHA-256 checksums are written to `artifacts/`. The installer is unsigned.
 
 Choose **Open sample workspace** to explore the fictional Software Architecture course. Open **Compare**, select **Branch strategy**, then open the linked note. **Save update** changes your note and records the resolution. **Still correct** records your decision while preserving your wording.
 
@@ -70,3 +70,11 @@ Windows x64 is the packaged platform. Clean-machine installation, assistive-tech
 
 StudyDiff and its original fictional documents are distributed under the [MIT License](LICENSE). Font licenses accompany the assets. The Windows packages include a dependency inventory and the notices distributed with the restored packages.
 
+
+### Course websites
+
+Open a workspace and choose **Websites → Add website**. Enter the HTTPS address of the course folder. **Monitor online** saves the first snapshot and follows links to HTML pages inside that folder. Choose **Check for changes** to compare immediately. StudyDiff also checks hourly while the workspace is open. Expand a check to review added pages, pages no longer reachable and previous/current text. The workspace keeps the ten most recent checks.
+
+For courses that require sign-in, save the rendered page as HTML in your browser and choose **Use saved HTML**. On the next check, select a fresh copy of the same page. This mode compares text and links from that page. Online checks track up to 150 linked pages and read static HTML.
+
+On Windows, enable **Settings → Background monitoring → Start at Windows sign-in** to reopen your last workspace in the system tray at login. Closing the window keeps the hourly checks running. Click the tray icon to review website changes. Right-click it and choose **Quit StudyDiff** to stop until the next launch. StudyDiff requests a Windows notification when a successful comparison finds changes. The PC must be awake and online to check live sites. Saved HTML sources still need a fresh copy.
