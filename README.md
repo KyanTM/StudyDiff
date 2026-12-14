@@ -1,2 +1,72 @@
-# StudyDiff
-Local-first Windows app for comparing course documents and reviewing linked notes and flashcards.
+# studyDiff.
+
+**Keep up with what changed.**
+
+When a lecturer replaces a presentation, your summary may still describe the previous edition. StudyDiff keeps both originals, matches slides or sections, and shows which linked notes and flashcards deserve another look. Your study material stays on your computer.
+
+![Actual StudyDiff comparison workspace showing a revised release branch and its linked note](website/portfolio-demo/comparison.png)
+
+## Run on Windows
+
+Install **StudyDiff-1.0.0-x64.msi** for your Windows account, or extract **StudyDiff-1.0.0-win-x64.zip** and run **StudyDiff.exe**. Both distributions include .NET. Locally built packages and SHA-256 checksums are in `artifacts/`. The installer is unsigned.
+
+Choose **Open sample workspace** to explore the fictional Software Architecture course. Open **Compare**, select **Branch strategy**, then open the linked note. **Save update** changes your note and records the resolution. **Still correct** records your decision while preserving your wording.
+
+Choose **Create workspace** for your own material. StudyDiff asks for a parent folder and creates a named subfolder. Add a course and import a document. In a document preview, select a slide or section, select a passage and choose **Create note** or **Create flashcard**. Use **Import version** for a revision you know belongs to that document.
+
+## Supported material
+
+| Format | Comparison unit | Extracted content |
+|---|---|---|
+| PPTX | Slide in presentation order | Titles, text, table cells, speaker notes, embedded image fingerprints and selected formatting |
+| DOCX | Heading-based section | Paragraphs, lists, table cells, embedded image fingerprints and selected formatting |
+| PDF | Page | Text lines with approximate vertical position, dimensions, image information and an explicit notice for pages without extractable text |
+
+## Workspace tools
+
+- Import files, drop documents, or import a folder. Matching names prompt a choice. Exact duplicates reuse an original.
+- Compare arbitrary editions side by side, in a unified text diff or in a structural view. Filter changes, inspect moved units and navigate with Alt+Up or Alt+Down.
+- Write Markdown notes with multiple sources, practice flashcards, and exchange question/answer CSV files. Practice history and source reviews are independent.
+- Resolve, defer, ignore or relink a study-item review. Document changes have separate review status.
+- Search current or historical passages through the local full-text index. Ctrl+K also opens courses, study items and commands.
+- Monitor a selected folder, pause monitoring, change import preferences, back up a consistent workspace and restore into a new directory.
+
+## Development
+
+Install the .NET 10 SDK. Run these commands from the repository root.
+
+```powershell
+dotnet restore StudyDiff.slnx
+dotnet build StudyDiff.slnx -c Release
+dotnet test StudyDiff.slnx -c Release
+dotnet run --project src/StudyDiff.Desktop
+```
+
+The solution uses Avalonia/XAML, CommunityToolkit.Mvvm, Microsoft dependency injection, EF Core SQLite, FTS5, Open XML SDK and PdfPig. Core records and algorithms have no desktop or database dependencies. Storage handles import transactions, anchor advancement, review history and backup validation. The UI shares a shell view model and composes feature-specific controls.
+
+Run the Avalonia inspection from the root to exercise the editor and review controls and regenerate screenshots and browser sample data.
+
+```powershell
+dotnet run --project tools/StudyDiff.Inspection -c Release -- .
+```
+
+Open `website/portfolio-demo/index.html` directly for the offline browser demonstration. It uses data exported by the desktop comparison engine. When hosted on a GitHub project Pages domain, the site derives the repository link from that domain and project path.
+
+## Distribution and verification
+
+The Windows CI workflow builds, tests and exercises the desktop controls. The packaging workflow produces a per-user MSI, a self-contained ZIP and checksums when manually triggered or tagged. Download the workflow artifacts and attach them to a GitHub Release when publication is authorized. To package locally, install WiX 4.0.6 with `dotnet tool install --global wix --version 4.0.6` and run `./tools/package.ps1` in PowerShell 7.
+
+See the [verification record](docs/verification.md), [text contrast measurements](docs/contrast.md), [measured benchmarks](docs/benchmarks.md), [architecture](docs/architecture.md), [design decisions](docs/decisions.md) and [user guide](docs/user-guide.md).
+
+## Privacy and limitations
+
+SQLite metadata, originals, backups and generated viewing copies are ordinary local files. Anyone with filesystem access can read them. Workspace privacy depends on your operating-system account, disk encryption and backup location. Logging records the screen and exception type. Opening an original delegates it to the application associated with its format.
+
+Office previews reconstruct extracted content. PDF reading order is approximate for multiple columns, equations and complex layouts. Raster scans require opening the original. The application does not include OCR or a visual PDF comparison renderer. Theme, master-slide and other formatting changes outside the extracted properties can escape detection. Similarity and impact categories are deterministic estimates. Ambiguous source links require a decision.
+
+Windows x64 is the packaged platform. Clean-machine installation, assistive-technology compatibility and other operating systems require additional release testing.
+
+## License
+
+StudyDiff and its original fictional documents are distributed under the [MIT License](LICENSE). Font licenses accompany the assets. The Windows packages include a dependency inventory and the notices distributed with the restored packages.
+

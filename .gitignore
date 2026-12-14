@@ -1,0 +1,8 @@
+.tools/
+.packages/
+**/bin/
+**/obj/
+artifacts/
+TestResults/
+.vs/
+*.user

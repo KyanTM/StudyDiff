@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/StudyDiff.Core/StudyDiff.Core.csproj" />
+  <Project Path="src/StudyDiff.Documents/StudyDiff.Documents.csproj" />
+  <Project Path="src/StudyDiff.Storage/StudyDiff.Storage.csproj" />
+  <Project Path="src/StudyDiff.Desktop/StudyDiff.Desktop.csproj" />
+  <Project Path="tests/StudyDiff.Tests/StudyDiff.Tests.csproj" />
+</Solution>
