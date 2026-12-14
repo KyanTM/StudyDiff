@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         "Notes",
         "Flashcards",
         "Review queue",
+        "Websites",
         "Settings",
     ];
     readonly string PrefPath = Path.Combine(
@@ -109,9 +110,13 @@ public partial class MainWindow : Window
         }
         KeyDown += Shortcuts;
         EnableDrop();
+        websiteTimer.Tick += async (_, _) => await Safe(CheckDueWebsites);
         Opened += async (_, _) =>
             await Safe(async () =>
             {
+                if (initializingDone)
+                    return;
+                initializingDone = true;
                 if (File.Exists(PrefPath))
                     prefs = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(PrefPath))
                         ?? new();
@@ -123,11 +128,14 @@ public partial class MainWindow : Window
                     await Use(new Workspace(prefs.Workspace));
                 else
                     await Go("Workspace");
+                SetupMonitor();
             });
         Closed += (_, _) =>
         {
+            monitor?.Dispose();
             job?.Cancel();
             watchTimer.Stop();
+            websiteTimer.Stop();
         };
     }
 
@@ -200,6 +208,7 @@ public partial class MainWindow : Window
 
     async Task Use(Workspace w)
     {
+        retryAfter.Clear();
         vm.Use(w);
         prefs.Workspace = w.Root;
         SavePrefs();
@@ -208,6 +217,8 @@ public partial class MainWindow : Window
         course = db.Courses.OrderBy(c => c.Id).Select(c => c.Id).FirstOrDefault();
         await Go("Overview");
         StartWatch();
+        websiteTimer.Stop();
+        websiteTimer.Start();
         if (prefs.BackupDays > 0)
         {
             var folder = Path.Combine(w.Root, "backups");
@@ -272,6 +283,9 @@ public partial class MainWindow : Window
                 break;
             case "Review queue":
                 await Reviews();
+                break;
+            case "Websites":
+                Websites();
                 break;
             case "Settings":
                 Settings();

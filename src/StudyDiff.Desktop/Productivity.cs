@@ -449,6 +449,7 @@ public partial class MainWindow
                         )
                     )
                 ),
+                BackgroundSettings(),
                 Panel(
                     Stack(
                         Label("Backup & restore", "section"),
@@ -526,7 +527,7 @@ public partial class MainWindow
                 Panel(Stack(Label("Keyboard shortcuts", "section"), shortcut, reference)),
                 Panel(
                     Stack(
-                        Label("StudyDiff 1.0", "section"),
+                        Label("StudyDiff 1.2", "section"),
                         Label(
                             "Documents stay in this workspace. The application uses no analytics or network service. Dependency licenses accompany the distribution."
                         )
