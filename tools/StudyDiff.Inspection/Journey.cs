@@ -18,7 +18,7 @@ internal static class Journey
         control.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
-    static async Task Wait(Func<bool> ready)
+    static async Task Wait(Func<bool> ready, Func<string>? describe = null)
     {
         for (int i = 0; i < 200; i++)
         {
@@ -29,7 +29,9 @@ internal static class Journey
             }
             await Task.Delay(25);
         }
-        throw new TimeoutException("Timed out while exercising a desktop control.");
+        throw new TimeoutException(
+            describe?.Invoke() ?? "Timed out while exercising a desktop control."
+        );
     }
 
     static async Task<Window> Modal(Window owner)
@@ -120,16 +122,47 @@ internal static class Journey
             var units = All<ListBox>(window).OrderByDescending(l => l.ItemCount).First();
             units.SelectedIndex = 1;
             await Task.Delay(80);
-            foreach (string kind in new[] { "note", "flashcard" })
+            string State() =>
+                $"Heading: {model.Heading}; busy: {model.Busy}; status: {model.Status}; "
+                + $"dialogs: {window.OwnedWindows.Count}.";
+
+            IEnumerable<Button> OpenLinkedReviews() =>
+                All<Button>(window).Where(b =>
+                    b.IsEffectivelyVisible
+                    && b.Content is string label
+                    && label.StartsWith("Linked ", StringComparison.Ordinal)
+                    && label.EndsWith("Open", StringComparison.Ordinal)
+                );
+
+            Task WaitForComparison(int remaining) =>
+                Wait(
+                    () =>
+                        window.OwnedWindows.Count == 0
+                        && model.Heading == "Compare revisions"
+                        && !model.Busy
+                        && OpenLinkedReviews().Count() == remaining,
+                    () =>
+                        $"Expected {remaining} open linked reviews, found "
+                        + $"{OpenLinkedReviews().Count()}. {State()}"
+                );
+
+            foreach (string kind in new[] { "Note", "Flashcard" })
             {
                 All<ListBox>(window).First(l => l != units).SelectedIndex = 1;
-                Click(window, "Create " + kind);
+                Click(window, "Create " + kind.ToLowerInvariant());
                 var editor = await Modal(window);
                 var fields = All<TextBox>(editor).ToArray();
-                fields[0].Text = "Linked " + kind;
+                fields[0].Text = "Linked " + kind.ToLowerInvariant();
                 fields[1].Text = "Review the Test branch.";
                 Click(editor, "Save");
-                await Wait(() => window.OwnedWindows.Count == 0);
+                // Closing the editor precedes the asynchronous workspace write.
+                await Wait(
+                    () =>
+                        window.OwnedWindows.Count == 0
+                        && !model.Busy
+                        && model.Status == kind + " saved",
+                    () => $"Expected {kind.ToLowerInvariant()} to be saved. {State()}"
+                );
             }
             using var updated = w.Prepare(
                 Path.Combine(files, "Delivery pipelines v2.pptx"),
@@ -137,13 +170,10 @@ internal static class Journey
             );
             w.Import(updated, courseId, v.Document, default);
             Click(window, "Compare");
-            await Wait(() => model.Heading == "Compare revisions" && !model.Busy);
+            await WaitForComparison(2);
             for (int i = 0; i < 2; i++)
             {
-                var linked = All<Button>(window)
-                    .First(b =>
-                        b.Content is string s && s.StartsWith("Linked ") && s.EndsWith("Open")
-                    );
+                var linked = OpenLinkedReviews().First();
                 linked.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 var review = await Modal(window);
                 if (i == 0)
@@ -153,7 +183,7 @@ internal static class Journey
                 }
                 else
                     Click(review, "Still correct");
-                await Wait(() => window.OwnedWindows.Count == 0 && !model.Busy);
+                await WaitForComparison(1 - i);
             }
             window.Close();
             var reopened = new Workspace(w.Root);
